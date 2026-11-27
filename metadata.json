@@ -1,0 +1,6 @@
+{
+  "name": "Omega Line — Transport Cost System",
+  "description": "Transport logistics, trip cost calculation, SAP PR monthly billing summary, and master data management system for Omega Line Ltd.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omega Line - Transport Cost System</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #0f172a;
+            --bg-main: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+        /* --- SIDEBAR LAYOUT --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--secondary);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar-header i { font-size: 24px; color: var(--primary); }
+        .sidebar-header h2 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+
+        .nav-menu { list-style: none; padding: 20px 0; flex: 1; }
+        .nav-item { margin-bottom: 4px; }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 20px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .nav-link:hover, .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            border-left: 4px solid var(--primary);
+        }
+        .nav-link i { font-size: 16px; width: 20px; text-align: center; }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            font-size: 12px;
+            color: #64748b;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 30px;
+            width: calc(100% - var(--sidebar-width));
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        .page-title h1 { font-size: 24px; color: var(--secondary); font-weight: 700; }
+        .page-title p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+        .user-profile { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        /* --- DASHBOARD CARDS (KPIs) --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .stat-icon {
+            width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+        }
+        .stat-info h3 { font-size: 22px; font-weight: 700; color: var(--secondary); }
+        .stat-info p { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
+        /* --- CARDS & FORM CONTAINERS --- */
+        .app-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            margin-bottom: 25px;
+        }
+        .app-card-title {
+            font-size: 16px; font-weight: 600; color: var(--secondary); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+        }
+
+        /* --- FORM ELEMENTS --- */
+        .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        label { font-size: 12px; font-weight: 600; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; }
+        input, select {
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            background-color: #fff;
+            transition: all 0.2s;
+        }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        input[readonly] { background-color: var(--bg-main); color: var(--text-muted); cursor: not-allowed; }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-success:hover { filter: brightness(0.9); }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-danger:hover { filter: brightness(0.9); }
+        .btn-secondary { background-color: #e2e8f0; color: var(--text-main); }
+        .btn-secondary:hover { background-color: #cbd5e1; }
+
+        /* --- TABLES --- */
+        .table-responsive { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+        th { background-color: #f1f5f9; color: var(--secondary); padding: 12px 14px; font-weight: 600; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+        td { padding: 10px 14px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); color: var(--text-main); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #f8fafc; }
+
+        /* --- TABS --- */
+        .tab-menu { display: flex; gap: 8px; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 8px 16px; border-radius: 6px; border: none; background: transparent; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+        }
+        .tab-btn:hover { background: #e2e8f0; }
+        .tab-btn.active { background: var(--primary); color: white; }
+
+        /* --- TOAST NOTIFICATION --- */
+        #toastContainer { position: fixed; bottom: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            background: var(--secondary); color: white; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* --- PRINT / PDF STYLE --- */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #monthlyReportContainer, #monthlyReportContainer * {
+                visibility: visible;
+            }
+            #monthlyReportContainer {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            .remove-action, .btn, footer {
+                display: none !important;
+            }
+            .table-responsive {
+                overflow: visible !important;
+                border: none !important;
+            }
+            table {
+                width: 100% !important;
+                font-size: 11px !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                padding: 6px 8px !important;
+                border: 1px solid #000 !important;
+            }
+            input[type="text"] {
+                border: none !important;
+                border-bottom: 1px solid #000 !important;
+                border-radius: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= SIDEBAR NAVIGATION ================= -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fa-solid fa-truck-fast"></i>
+            <h2>OMEGA LINE</h2>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a class="nav-link active" onclick="switchSection('dashboardSec', this)">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" onclick="switchSection('newTripSec', this)">
+                    <i class="fa-solid fa-plus-circle"></i> Add New Trip
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" onclick="switchSection('summarySec', this)">
+                    <i class="fa-solid fa-file-invoice-dollar"></i> PR Summary
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" onclick="switchSection('masterDataSec', this)">
+                    <i class="fa-solid fa-database"></i> Master Data
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <p>Transport Mgmt v2.5</p>
+            <p style="margin-top: 2px;">© Omega Line Ltd.</p>
+            <p style="margin-top: 8px; color: #60a5fa; font-weight: 600;">Developed by Rashmi Peiris</p>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT AREA ================= -->
+    <main class="main-content">
+
+        <div>
+            <!-- TOP BAR -->
+            <header class="top-header">
+                <div class="page-title">
+                    <h1 id="headerTitle">Dashboard Overview</h1>
+                    <p>Transport Logistics & Accounting System</p>
+                </div>
+                <div class="user-profile">
+                    <div class="avatar">OL</div>
+                    <span>Transport Admin</span>
+                </div>
+            </header>
+
+            <!-- Toast Notifications Container -->
+            <div id="toastContainer"></div>
+
+
+            <!-- ================= 1. DASHBOARD SECTION ================= -->
+            <section id="dashboardSec" class="view-section">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-route"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statTotalTrips">0</h3>
+                            <p>Total Trips Logged</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-money-bill-wave"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statTotalCost">Rs. 0.00</h3>
+                            <p>Total Spend (Current Month)</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #fef3c7; color: #d97706;"><i class="fa-solid fa-users"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statActiveDrivers">0</h3>
+                            <p>Active Vendors/Drivers</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #f3e8ff; color: #9333ea;"><i class="fa-solid fa-location-dot"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statLocations">0</h3>
+                            <p>Registered Routes</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Submissions</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Gate Pass</th>
+                                    <th>Vendor/Driver</th>
+                                    <th>Destination</th>
+                                    <th>Category</th>
+                                    <th>Cost (Rs)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashRecentTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ================= 2. ADD NEW TRIP SECTION ================= -->
+            <section id="newTripSec" class="view-section" style="display: none;">
+                <div class="app-card">
+                    <div class="app-card-title"><i class="fa-solid fa-file-pen"></i> Enter Trip Record Details</div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="tripDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Gate Pass Number</label>
+                            <input type="text" id="gatePass" placeholder="e.g. GP-99201">
+                        </div>
+                        <div class="form-group">
+                            <label>Vendor Number</label>
+                            <select id="vendorNumber" onchange="fetchVendorDetails()">
+                                <option value="">Select Vendor</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Driver Name</label>
+                            <input type="text" id="driverName" readonly placeholder="Auto-filled">
+                        </div>
+                        <div class="form-group">
+                            <label>Vehicle Number</label>
+                            <input type="text" id="vehicleNumber" readonly placeholder="Auto-filled">
+                        </div>
+                    </div>
+
+                    <div class="app-card-title" style="margin-top: 15px; font-size: 14px;"><i class="fa-solid fa-tags"></i> Accounting Details</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Material Code</label>
+                            <select id="materialCode"><option value="">Select Code</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>G/L Account</label>
+                            <select id="glAccount"><option value="">Select Account</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Cost Center</label>
+                            <select id="costCenter"><option value="">Select Cost Center</option></select>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label>Category (Plant/Cost Section)</label>
+                        <select id="category"><option value="">Select Category</option></select>
+                    </div>
+
+                    <div class="app-card-title" style="margin-top: 15px; font-size: 14px;"><i class="fa-solid fa-map-location-dot"></i> Route Calculation</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>From</label>
+                            <select id="routeFrom" onchange="calculateMainPrice()"><option value="">Select Origin</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>To</label>
+                            <select id="routeTo" onchange="calculateMainPrice()"><option value="">Select Destination</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Main Trip Cost (Rs.)</label>
+                            <input type="number" id="mainTripCost" readonly placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="app-card-title" style="margin-top: 15px; font-size: 14px;"><i class="fa-solid fa-stopwatch"></i> Extra Stops (මග තියෙන ගමන්)</div>
+                    <div id="extraStopsContainer"></div>
+                    <button class="btn btn-secondary" onclick="addExtraStop()" style="margin-bottom: 20px;">
+                        <i class="fa-solid fa-plus"></i> Add Extra Stop
+                    </button>
+
+                    <div style="background: #f1f5f9; padding: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <span style="font-size: 16px; font-weight: 600; color: var(--secondary);">Total Calculated Trip Cost:</span>
+                        <span style="font-size: 22px; font-weight: 700; color: var(--primary);">Rs. <span id="totalPrice">0.00</span></span>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="submitTrip()" style="width: 100%; justify-content: center; padding: 12px;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Save & Submit Trip Entry
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- ================= 3. SUMMARY SECTION ================= -->
+            <section id="summarySec" class="view-section" style="display: none;">
+                <div class="app-card">
+                    <div class="app-card-title"><i class="fa-solid fa-user-check"></i> Filter Driver Summary</div>
+                    <div class="tab-menu" id="driverButtonsList"></div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label>Filter Month:</label>
+                            <input type="month" id="summaryMonthFilter" value="2026-09" onchange="renderSummaryTable()">
+                        </div>
+                        <button class="btn btn-success" onclick="generateMonthlySummaryReport()">
+                            <i class="fa-solid fa-chart-column"></i> Generate Monthly Report Sheet
+                        </button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Gate Pass</th>
+                                    <th>Destination</th>
+                                    <th>SUB</th>
+                                    <th>SIRIO</th>
+                                    <th>ALPHA</th>
+                                    <th>BENJI</th>
+                                    <th>VAVUNIYA</th>
+                                    <th>OMEGA</th>
+                                    <th>Mat Code</th>
+                                    <th>G/L Acc</th>
+                                    <th>Cost Center</th>
+                                    <th style="width: 50px; text-align: center;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summaryTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- GENERATED REPORT DISPLAY -->
+                <div id="monthlyReportContainer" class="app-card" style="display: none; background: white;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;" class="remove-action">
+                        <h3>Generated Monthly Summary Sheet</h3>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary" onclick="exportToCSV()"><i class="fa-solid fa-file-csv"></i> Export Excel (CSV)</button>
+                            <button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / Save PDF</button>
+                        </div>
+                    </div>
+
+                    <div style="border: 2px solid var(--secondary); padding: 25px; border-radius: 8px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; font-weight: bold; margin-bottom: 15px;">
+                            <div id="rptDriverName" style="font-size: 18px; text-transform: uppercase;">JAYANTHA</div>
+                            <div id="rptVendorNo" style="text-align: center; font-size: 16px;">VENDOR: 54163</div>
+                            <div style="text-align: right; font-weight: normal; font-size: 13px;">
+                                PR: <input type="text" style="width: 80px; padding: 2px 5px;"><br>
+                                PO: <input type="text" style="width: 80px; padding: 2px 5px; margin-top:2px;"><br>
+                                GR: <input type="text" style="width: 80px; padding: 2px 5px; margin-top:2px;">
+                            </div>
+                        </div>
+                        <div id="rptMonthYear" style="text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 20px;">SEPTEMBER 2026</div>
+
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Material Code</th>
+                                        <th>G/L Account</th>
+                                        <th>Cost Center</th>
+                                        <th>Sub Contract</th>
+                                        <th>Sirio</th>
+                                        <th>Alpha</th>
+                                        <th>Benji</th>
+                                        <th>Vavuniya</th>
+                                        <th>Omega</th>
+                                        <th>Total</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monthlyReportTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ================= 4. MASTER DATA SECTION ================= -->
+            <section id="masterDataSec" class="view-section" style="display: none;">
+                <div class="app-card">
+                    <div class="app-card-title"><i class="fa-solid fa-sliders"></i> Master Data Management</div>
+                    
+                    <div class="tab-menu">
+                        <button class="tab-btn active" onclick="switchMasterTab('tabDriver', this)">Drivers</button>
+                        <button class="tab-btn" onclick="switchMasterTab('tabLocation', this)">Locations</button>
+                        <button class="tab-btn" onclick="switchMasterTab('tabMaterial', this)">Material Codes</button>
+                        <button class="tab-btn" onclick="switchMasterTab('tabGL', this)">G/L Accounts</button>
+                        <button class="tab-btn" onclick="switchMasterTab('tabCost', this)">Cost Centers</button>
+                        <button class="tab-btn" onclick="switchMasterTab('tabCategory', this)">Category</button>
+                    </div>
+
+                    <!-- Drivers Tab -->
+                    <div id="tabDriver" class="master-tab-content">
+                        <div class="form-row">
+                            <div class="form-group"><label>Vendor No</label><input type="text" id="newVendorNo"></div>
+                            <div class="form-group"><label>Driver Name</label><input type="text" id="newDriverName"></div>
+                            <div class="form-group"><label>Vehicle No</label><input type="text" id="newVehicleNo"></div>
+                        </div>
+                        <button class="btn btn-primary" onclick="addDriver()"><i class="fa-solid fa-plus"></i> Add Driver</button>
+                        <div class="table-responsive">
+                            <table>
+                                <thead><tr><th>Vendor No</th><th>Name</th><th>Vehicle No</th><th style="width:80px;">Action</th></tr></thead>
+                                <tbody id="driverTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Locations Tab -->
+                    <div id="tabLocation" class="master-tab-content" style="display:none;">
+                        <div class="form-row">
+                            <div class="form-group"><label>Location Name</label><input type="text" id="newLocName"></div>
+                            <div class="form-group"><label>Base Price from Omega (Rs)</label><input type="number" id="newLocPrice" placeholder="0.00"></div>
+                        </div>
+                        <button class="btn btn-primary" onclick="addLocation()"><i class="fa-solid fa-plus"></i> Add Location Route</button>
+                        <div class="table-responsive">
+                            <table>
+                                <thead><tr><th>Location</th><th>Direct Route Price (Rs)</th><th style="width:80px;">Action</th></tr></thead>
+                                <tbody id="locationTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Material Codes Tab -->
+                    <div id="tabMaterial" class="master-tab-content" style="display:none;">
+                        <div class="form-group" style="margin-bottom: 12px;"><label>Material Code</label><input type="text" id="newMatCode"></div>
+                        <button class="btn btn-primary" onclick="addMasterItem('materialCodes', 'newMatCode', renderMaterials)"><i class="fa-solid fa-plus"></i> Add Material Code</button>
+                        <div class="table-responsive">
+                            <table><thead><tr><th>Material Code</th><th style="width:80px;">Action</th></tr></thead><tbody id="matTableBody"></tbody></table>
+                        </div>
+                    </div>
+
+                    <!-- GL Accounts Tab -->
+                    <div id="tabGL" class="master-tab-content" style="display:none;">
+                        <div class="form-group" style="margin-bottom: 12px;"><label>G/L Account</label><input type="text" id="newGLAcc"></div>
+                        <button class="btn btn-primary" onclick="addMasterItem('glAccounts', 'newGLAcc', renderGL)"><i class="fa-solid fa-plus"></i> Add GL Account</button>
+                        <div class="table-responsive">
+                            <table><thead><tr><th>G/L Account</th><th style="width:80px;">Action</th></tr></thead><tbody id="glTableBody"></tbody></table>
+                        </div>
+                    </div>
+
+                    <!-- Cost Centers Tab -->
+                    <div id="tabCost" class="master-tab-content" style="display:none;">
+                        <div class="form-group" style="margin-bottom: 12px;"><label>Cost Center</label><input type="text" id="newCostCenter"></div>
+                        <button class="btn btn-primary" onclick="addMasterItem('costCenters', 'newCostCenter', renderCost)"><i class="fa-solid fa-plus"></i> Add Cost Center</button>
+                        <div class="table-responsive">
+                            <table><thead><tr><th>Cost Center</th><th style="width:80px;">Action</th></tr></thead><tbody id="costTableBody"></tbody></table>
+                        </div>
+                    </div>
+
+                    <!-- Category Tab -->
+                    <div id="tabCategory" class="master-tab-content" style="display:none;">
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <label>Category Name</label>
+                            <input type="text" id="newCategory" placeholder="e.g. SUB, OMEGA">
+                        </div>
+                        <button class="btn btn-primary" onclick="addMasterItem('categories', 'newCategory', renderCategory)"><i class="fa-solid fa-plus"></i> Add Category</button>
+                        <div class="table-responsive">
+                            <table><thead><tr><th>Category</th><th style="width:80px;">Action</th></tr></thead><tbody id="categoryTableBody"></tbody></table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+
+        <!-- MAIN FOOTER CREDIT -->
+        <footer style="margin-top: 30px; text-align: center; font-size: 13px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 15px;">
+            System Developed by <strong>Rashmi Peiris</strong>
+        </footer>
+
+    </main>
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        // FULL 9 DRIVERS DATA
+        const fullDefaultDrivers = {
+            "54163": { name: "Jayantha Transports", vehicle: "48-7839" },
+            "54347": { name: "Pushpakumara", vehicle: "48-5202 / LB-7958" },
+            "81440": { name: "Rusiru Transports", vehicle: "42-9667" },
+            "103341": { name: "T.M.M.P.Peris", vehicle: "PY-2872" },
+            "103347": { name: "Sugathapala", vehicle: "DAE-6824" },
+            "109554": { name: "M.M.C.Kumara", vehicle: "47-6130" },
+            "109555": { name: "M.M.D.Kumara", vehicle: "47-2948" },
+            "115348": { name: "B.A.C.Kumara", vehicle: "68-8052" },
+            "115349": { name: "Induwara Transport", vehicle: "48-7872" }
+        };
+
+        // FULL 95 LOCATIONS DATA
+        const fullDefaultLocations = [
+            "Omega", "Akkarapanaha - Suganda", "Alawwa/Humbuluwa - Alpine", "Ambilipitiya-Migdeniya",
+            "Ambilipitiya-Migdeniya - Leapstitch", "Andiambalama - Kasun", "Andiambalama", "Aththanagalla",
+            "Athurugiriya", "Avissawella - Leania Clothing", "Badalgama - Sirio", "Bandaragama - Ranwing(Machines)",
+            "Bandaragama - Stewerts", "Bingiriya - Benji", "Biyagama - Lillies", "Boralesgamuwa - Priyantha(Machinery)",
+            "Bulnewa - Tharaki Garments", "Chillaw - Lesa", "Colombo", "Dambadeniya - DR", "Dankotuwa - Oveira",
+            "Dankotuwa - Iligance", "Dehiwela - Lapp Trading", "Delpe - Chanulya", "Divulapitiya - Leads/CST",
+            "Elabadagama - Slim line", "Ganemulla - Freedom", "Giriulla - AK", "Hanwella", "Hettipola",
+            "Hiripitiya", "Hokandara - Naturab", "Indigahamulla - Sundream", "Induragaraya - Chaminda Woods Works",
+            "Ja -Ela - Bobby", "Kahatawila - RP Clothing", "Karavitagaraya - Indilex", "Katunayake/Seeduwa - Expo",
+            "Katunayake/Seeduwa - Yellow Line", "Kerawalapitiya - DHL", "Kirindiwela - Sunqueen", "Kithulgala - Perfect Line",
+            "Koggala", "Kottawa - Mega Heaters", "Kotugoda - Suganda", "Kuliyapitiya - Singhe", "Kuliyapitiya(Kandanegedara) - KCN",
+            "Madampe(Kudawewa) - SD", "Maharagama - Union Apparel", "Mahawa - Alpine(Yapawwa)", "Marandagahamula - Suprem",
+            "Marawila - Sahas", "Mawathagama - Casualine", "Meegoda", "Meerigama", "Metiyagane - Nethmira",
+            "Metiyagane - Vista", "Metiyagane - Rainy", "Minuwangoda", "Miriswaththa - Suganda", "Moratuwa",
+            "Narammala - Hela clothing", "Negambo - Don Bosco", "Nikaweratiya - Alpine", "Nittambuwa - Brandix",
+            "Nugegoda - Senara(Machinery)", "Padukka", "Pallekele - MAS", "Panadura - Sunqueen", "Panadura - AMN",
+            "Panadura - Intima", "Panadura - GVG", "Pannala", "Payagala - Intima", "Piliyandala(Papiliyana) - Shelliys",
+            "Polgahawela - Alpha", "Polpithigama - Alpine", "Puthlam - Holcim", "Ragama(Mahabage) - Stewerts",
+            "Ranala - Texpro", "Rathmalana - Union App", "Thulhiriya - MAS", "Vavunia - Omega", "Walahapitiya - Supertex",
+            "Wathupitiwela - Brandix", "Weliweriya - Sunqueen", "Wellawa", "Wennappuwa - Antoniyo", "Yatiyanthota - Vinny vogue",
+            "Paliyagoda - DHL", "Magallegama - Alpine", "Sirigampola - Antoniyo", "Siyabalape - DIMO", "Galkanda - CST",
+            "Gonapola(Horana) - Serandib"
+        ];
+
+        // DIRECT ROUTE PRICES
+        const fullDefaultPrices = {
+            "Akkarapanaha - Suganda": 5600, "Alawwa/Humbuluwa - Alpine": 7400, "Ambilipitiya-Migdeniya": 39950,
+            "Ambilipitiya-Migdeniya - Leapstitch": 46250, "Andiambalama - Kasun": 5600, "Andiambalama": 6600,
+            "Aththanagalla": 9500, "Athurugiriya": 14250, "Avissawella - Leania Clothing": 14550, "Badalgama - Sirio": 3050,
+            "Bandaragama - Ranwing(Machines)": 17700, "Bandaragama - Stewerts": 17400, "Bingiriya - Benji": 8700,
+            "Biyagama - Lillies": 11000, "Boralesgamuwa - Priyantha(Machinery)": 13700, "Bulnewa - Tharaki Garments": 26600,
+            "Chillaw - Lesa": 9200, "Colombo": 11850, "Dambadeniya - DR": 5900, "Dankotuwa - Oveira": 3200,
+            "Dankotuwa - Iligance": 3250, "Dehiwela - Lapp Trading": 12300, "Delpe - Chanulya": 11250,
+            "Divulapitiya - Leads/CST": 5250, "Elabadagama - Slim line": 3700, "Ganemulla - Freedom": 12900,
+            "Giriulla - AK": 5150, "Hanwella": 13100, "Hettipola": 8800, "Hiripitiya": 16150,
+            "Hokandara - Naturab": 14050, "Indigahamulla - Sundream": 10700, "Induragaraya - Chaminda Woods Works": 4400,
+            "Ja -Ela - Bobby": 7850, "Kahatawila - RP Clothing": 2550, "Karavitagaraya - Indilex": 9100,
+            "Katunayake/Seeduwa - Expo": 6750, "Katunayake/Seeduwa - Yellow Line": 6950, "Kerawalapitiya - DHL": 11200,
+            "Kirindiwela - Sunqueen": 14100, "Kithulgala - Perfect Line": 17600, "Koggala": 34000,
+            "Kottawa - Mega Heaters": 14450, "Kotugoda - Suganda": 7400, "Kuliyapitiya - Singhe": 6350,
+            "Kuliyapitiya(Kandanegedara) - KCN": 6350, "Madampe(Kudawewa) - SD": 7200, "Maharagama - Union Apparel": 13250,
+            "Mahawa - Alpine(Yapawwa)": 16650, "Marandagahamula - Suprem": 4550, "Marawila - Sahas": 5100,
+            "Mawathagama - Casualine": 13550, "Meegoda": 14900, "Meerigama": 7200, "Metiyagane - Nethmira": 7200,
+            "Metiyagane - Vista": 7200, "Metiyagane - Rainy": 7200, "Minuwangoda": 6850, "Miriswaththa - Suganda": 5350,
+            "Moratuwa": 15550, "Narammala - Hela clothing": 9800, "Negambo - Don Bosco": 4600, "Nikaweratiya - Alpine": 13950,
+            "Nittambuwa - Brandix": 8750, "Nugegoda - Senara(Machinery)": 14250, "Padukka": 15750, "Pallekele - MAS": 21650,
+            "Panadura - Sunqueen": 16850, "Panadura - AMN": 16950, "Panadura - Intima": 16950, "Panadura - GVG": 16950,
+            "Pannala": 2750, "Payagala - Intima": 20600, "Piliyandala(Papiliyana) - Shelliys": 13400, "Polgahawela - Alpha": 10050,
+            "Polpithigama - Alpine": 20300, "Puthlam - Holcim": 21300, "Ragama(Mahabage) - Stewerts": 8450, "Ranala - Texpro": 12500,
+            "Rathmalana - Union App": 13350, "Thulhiriya - MAS": 9600, "Vavunia - Omega": 39800, "Walahapitiya - Supertex": 4700,
+            "Wathupitiwela - Brandix": 8950, "Weliweriya - Sunqueen": 10550, "Wellawa": 13800, "Wennappuwa - Antoniyo": 4100,
+            "Yatiyanthota - Vinny vogue": 14950, "Paliyagoda - DHL": 11450
+        };
+
+        // ALL 20 COST CENTERS
+        const fullDefaultCostCenters = [
+            "811C111", "811C122", "811C131", "811C132", "811C133", "811C134",
+            "811C299", "811C321", "811C412", "811C511", "811C542", "811C543",
+            "811C612", "811C721", "811C722", "811C731", "811C736", "812C122",
+            "812C299", "No cost Centre"
+        ];
+
+        // DEFAULT CATEGORIES
+        const fullDefaultCategories = ["SUB", "SIRIO", "ALPHA", "BENJI", "VAVUNIYA", "OMEGA"];
+
+        // AUTO-UPDATE LOCALSTORAGE WITH VERSION 5 KEYS
+        let storedDrivers = JSON.parse(localStorage.getItem('omega_drivers_v5'));
+        let drivers = (storedDrivers && Object.keys(storedDrivers).length >= 9) ? storedDrivers : fullDefaultDrivers;
+
+        let storedLocations = JSON.parse(localStorage.getItem('omega_locations_v5'));
+        let locations = (storedLocations && storedLocations.length >= 90) ? storedLocations : fullDefaultLocations;
+
+        let routePrices = JSON.parse(localStorage.getItem('omega_routePrices_v5')) || {};
+        if (Object.keys(routePrices).length === 0) {
+            for (let loc in fullDefaultPrices) {
+                routePrices[`Omega-${loc}`] = fullDefaultPrices[loc];
+                routePrices[`${loc}-Omega`] = fullDefaultPrices[loc];
+            }
+        }
+
+        let materialCodes = JSON.parse(localStorage.getItem('omega_materials')) || ["ZBGESE072", "ZBGESE020", "ZBGESE026"];
+        let glAccounts = JSON.parse(localStorage.getItem('omega_gl')) || ["42070080", "42070006", "132520602", "42140022", "42140010"];
+        
+        let storedCostCenters = JSON.parse(localStorage.getItem('omega_cost_v5'));
+        let costCenters = (storedCostCenters && storedCostCenters.length >= 18) ? storedCostCenters : fullDefaultCostCenters;
+
+        let storedCategories = JSON.parse(localStorage.getItem('omega_categories_v5'));
+        let categories = storedCategories || fullDefaultCategories;
+
+        let submittedTrips = JSON.parse(localStorage.getItem('omega_trips')) || [];
+
+        let selectedDriverForSummary = "";
+
+        // INITIALIZATION
+        window.onload = function() {
+            saveAllData();
+            refreshDropdowns();
+            renderDashboardStats();
+            renderAllMasterTables();
+        };
+
+        function saveAllData() {
+            localStorage.setItem('omega_drivers_v5', JSON.stringify(drivers));
+            localStorage.setItem('omega_locations_v5', JSON.stringify(locations));
+            localStorage.setItem('omega_routePrices_v5', JSON.stringify(routePrices));
+            localStorage.setItem('omega_materials', JSON.stringify(materialCodes));
+            localStorage.setItem('omega_gl', JSON.stringify(glAccounts));
+            localStorage.setItem('omega_cost_v5', JSON.stringify(costCenters));
+            localStorage.setItem('omega_categories_v5', JSON.stringify(categories));
+            localStorage.setItem('omega_trips', JSON.stringify(submittedTrips));
+        }
+
+        function showToast(message, type = "success") {
+            let container = document.getElementById("toastContainer");
+            let toast = document.createElement("div");
+            toast.className = "toast";
+            toast.style.borderLeft = type === "success" ? "4px solid #10b981" : "4px solid #ef4444";
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // SWITCH SECTION VIEW
+        function switchSection(secId, navLink) {
+            document.querySelectorAll('.view-section').forEach(s => s.style.display = 'none');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById(secId).style.display = 'block';
+            navLink.classList.add('active');
+
+            let titles = {
+                'dashboardSec': 'Dashboard Overview',
+                'newTripSec': 'Enter New Trip Record',
+                'summarySec': 'SAP PR Summary & Billing Sheet',
+                'masterDataSec': 'Master System Settings'
+            };
+            document.getElementById("headerTitle").innerText = titles[secId];
+
+            if (secId === 'dashboardSec') renderDashboardStats();
+            if (secId === 'summarySec') renderDriverButtons();
+        }
+
+        // DASHBOARD REFRESH
+        function renderDashboardStats() {
+            document.getElementById("statTotalTrips").innerText = submittedTrips.length;
+            let totalSpent = submittedTrips.reduce((acc, curr) => acc + curr.cost, 0);
+            document.getElementById("statTotalCost").innerText = "Rs. " + totalSpent.toLocaleString('en-US', {minimumFractionDigits: 2});
+            document.getElementById("statActiveDrivers").innerText = Object.keys(drivers).length;
+            document.getElementById("statLocations").innerText = locations.length;
+
+            let tbody = document.getElementById("dashRecentTable");
+            tbody.innerHTML = "";
+            let recent = [...submittedTrips].reverse().slice(0, 5);
+            recent.forEach(t => {
+                let dName = drivers[t.vendorNo] ? drivers[t.vendorNo].name : t.vendorNo;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${t.date}</td>
+                        <td>${t.gatePass}</td>
+                        <td>${dName}</td>
+                        <td>${t.destination}</td>
+                        <td><span style="background:#e2e8f0; padding:3px 8px; border-radius:4px; font-weight:600; font-size:11px;">${t.category}</span></td>
+                        <td style="font-weight:bold; color:var(--primary);">Rs. ${t.cost.toLocaleString('en-US', {minimumFractionDigits:2})}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // DROPDOWNS POPULATE
+        function refreshDropdowns() {
+            let vSelect = document.getElementById("vendorNumber");
+            vSelect.innerHTML = '<option value="">Select Vendor</option>';
+            for (let v in drivers) {
+                vSelect.innerHTML += `<option value="${v}">${v} - ${drivers[v].name}</option>`;
+            }
+
+            populateSel("materialCode", materialCodes);
+            populateSel("glAccount", glAccounts);
+            populateSel("costCenter", costCenters);
+            populateSel("category", categories);
+            populateSel("routeFrom", locations);
+            populateSel("routeTo", locations);
+        }
+
+        function populateSel(id, arr) {
+            let s = document.getElementById(id);
+            s.innerHTML = '<option value="">Select Option</option>';
+            arr.forEach(i => s.innerHTML += `<option value="${i}">${i}</option>`);
+        }
+
+        function fetchVendorDetails() {
+            let v = document.getElementById("vendorNumber").value;
+            if (drivers[v]) {
+                document.getElementById("driverName").value = drivers[v].name;
+                document.getElementById("vehicleNumber").value = drivers[v].vehicle;
+            } else {
+                document.getElementById("driverName").value = "";
+                document.getElementById("vehicleNumber").value = "";
+            }
+        }
+
+        function calculateMainPrice() {
+            let f = document.getElementById("routeFrom").value;
+            let t = document.getElementById("routeTo").value;
+            let key = `${f}-${t}`;
+            let price = routePrices[key] || 0;
+
+            if (price === 0) {
+                if (f === "Omega" && fullDefaultPrices[t]) price = fullDefaultPrices[t];
+                else if (t === "Omega" && fullDefaultPrices[f]) price = fullDefaultPrices[f];
+            }
+
+            document.getElementById("mainTripCost").value = price;
+            calculateTotalCost();
+        }
+
+        function addExtraStop() {
+            let container = document.getElementById("extraStopsContainer");
+            let div = document.createElement("div");
+            div.className = "form-row";
+            div.style.marginBottom = "8px";
+            let options = locations.map(l => `<option value="${l}">${l}</option>`).join('');
+            div.innerHTML = `
+                <select style="flex:2">${options}</select>
+                <input type="number" class="extra-cost" placeholder="Cost (Rs)" style="flex:1" onkeyup="calculateTotalCost()">
+                <button class="btn btn-danger" onclick="this.parentElement.remove(); calculateTotalCost();" style="padding: 6px 12px;"><i class="fa-solid fa-trash"></i></button>
+            `;
+            container.appendChild(div);
+        }
+
+        function calculateTotalCost() {
+            let main = parseFloat(document.getElementById("mainTripCost").value) || 0;
+            let extra = 0;
+            document.querySelectorAll(".extra-cost").forEach(i => extra += (parseFloat(i.value) || 0));
+            document.getElementById("totalPrice").innerText = (main + extra).toFixed(2);
+        }
+
+        // SUBMIT TRIP WITH COMPLETE FORM RESET
+        function submitTrip() {
+            let date = document.getElementById("tripDate").value;
+            let gatePass = document.getElementById("gatePass").value;
+            let vNo = document.getElementById("vendorNumber").value;
+            let matCode = document.getElementById("materialCode").value;
+            let glAcc = document.getElementById("glAccount").value;
+            let costCenter = document.getElementById("costCenter").value;
+            let category = document.getElementById("category").value;
+            let from = document.getElementById("routeFrom").value;
+            let to = document.getElementById("routeTo").value;
+            let total = parseFloat(document.getElementById("totalPrice").innerText);
+
+            if (!date || !vNo || total <= 0) {
+                showToast("Please fill all required fields correctly!", "danger");
+                return;
+            }
+
+            let newTrip = {
+                id: Date.now(),
+                date: date,
+                gatePass: gatePass || "-",
+                vendorNo: vNo,
+                destination: (from && to) ? `${from} to ${to}` : (from || to || "N/A"),
+                cost: total,
+                category: category || "SUB",
+                matCode: matCode || "-",
+                glAccount: glAcc || "-",
+                costCenter: costCenter || "-"
+            };
+
+            submittedTrips.push(newTrip);
+            saveAllData();
+            
+            // Filter Month Auto-Sync
+            let submittedMonth = date.substring(0, 7);
+            document.getElementById("summaryMonthFilter").value = submittedMonth;
+
+            showToast("Trip Details Saved Successfully!");
+
+            // COMPLETE RESET OF ALL FORM INPUTS & DROPDOWNS
+            document.getElementById("tripDate").value = "";
+            document.getElementById("gatePass").value = "";
+            document.getElementById("vendorNumber").value = "";
+            document.getElementById("driverName").value = "";
+            document.getElementById("vehicleNumber").value = "";
+            document.getElementById("materialCode").value = "";
+            document.getElementById("glAccount").value = "";
+            document.getElementById("costCenter").value = "";
+            document.getElementById("category").value = "";
+            document.getElementById("routeFrom").value = "";
+            document.getElementById("routeTo").value = "";
+            document.getElementById("mainTripCost").value = "";
+            document.getElementById("extraStopsContainer").innerHTML = "";
+            document.getElementById("totalPrice").innerText = "0.00";
+        }
+
+        // SUMMARY SECTION
+        function renderDriverButtons() {
+            let container = document.getElementById("driverButtonsList");
+            container.innerHTML = "";
+            let keys = Object.keys(drivers);
+            if (keys.length === 0) return;
+
+            keys.forEach((vNo, idx) => {
+                if (idx === 0 && !selectedDriverForSummary) selectedDriverForSummary = vNo;
+                container.innerHTML += `
+                    <button class="tab-btn ${selectedDriverForSummary === vNo ? 'active' : ''}" 
+                            onclick="filterDriver('${vNo}', this)">
+                        ${vNo} (${drivers[vNo].name})
+                    </button>
+                `;
+            });
+            renderSummaryTable();
+        }
+
+        function filterDriver(vNo, btn) {
+            selectedDriverForSummary = vNo;
+            document.querySelectorAll('#driverButtonsList .tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderSummaryTable();
+        }
+
+        function renderSummaryTable() {
+            let tbody = document.getElementById("summaryTableBody");
+            tbody.innerHTML = "";
+            let month = document.getElementById("summaryMonthFilter").value;
+
+            let filtered = submittedTrips.filter(t => t.vendorNo === selectedDriverForSummary && t.date.startsWith(month));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;">No records found for this driver in selected month.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(t => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${t.date}</td>
+                        <td>${t.gatePass}</td>
+                        <td>${t.destination}</td>
+                        <td>${t.category === 'SUB' ? t.cost.toFixed(2) : '-'}</td>
+                        <td>${t.category === 'SIRIO' ? t.cost.toFixed(2) : '-'}</td>
+                        <td>${t.category === 'ALPHA' ? t.cost.toFixed(2) : '-'}</td>
+                        <td>${t.category === 'BENJI' ? t.cost.toFixed(2) : '-'}</td>
+                        <td>${t.category === 'VAVUNIYA' ? t.cost.toFixed(2) : '-'}</td>
+                        <td>${t.category === 'OMEGA' ? t.cost.toFixed(2) : '-'}</td>
+                        <td>${t.matCode}</td>
+                        <td>${t.glAccount}</td>
+                        <td>${t.costCenter}</td>
+                        <td style="text-align:center;">
+                            <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deleteTrip(${t.id})">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function deleteTrip(id) {
+            if (confirm("මෙම Trip Record එක ඉවත් කිරීමට ඔබට විශ්වාසද?")) {
+                submittedTrips = submittedTrips.filter(t => t.id !== id);
+                saveAllData();
+                renderSummaryTable();
+                renderDashboardStats();
+                showToast("Trip record removed successfully!");
+            }
+        }
+
+        function generateMonthlySummaryReport() {
+            if (!selectedDriverForSummary) { showToast("Select a driver first", "danger"); return; }
+
+            document.getElementById("rptDriverName").innerText = drivers[selectedDriverForSummary].name;
+            document.getElementById("rptVendorNo").innerText = "VENDOR: " + selectedDriverForSummary;
+            
+            let monthVal = document.getElementById("summaryMonthFilter").value;
+            let d = new Date(monthVal + "-01");
+            document.getElementById("rptMonthYear").innerText = d.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+
+            let driverTrips = submittedTrips.filter(t => t.vendorNo === selectedDriverForSummary && t.date.startsWith(monthVal));
+            let grouped = {};
+
+            driverTrips.forEach(t => {
+                let key = `${t.matCode}||${t.glAccount}||${t.costCenter}`;
+                if (!grouped[key]) {
+                    grouped[key] = { matCode: t.matCode, glAccount: t.glAccount, costCenter: t.costCenter, sub: 0, sirio: 0, alpha: 0, benji: 0, vavuniya: 0, omega: 0 };
+                }
+                let cat = (t.category || "SUB").toLowerCase();
+                if (grouped[key][cat] !== undefined) grouped[key][cat] += t.cost;
+                else grouped[key].sub += t.cost;
+            });
+
+            let tbody = document.getElementById("monthlyReportTableBody");
+            tbody.innerHTML = "";
+            let keys = Object.keys(grouped);
+
+            if (keys.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;">No records available.</td></tr>`;
+            } else {
+                keys.forEach(k => {
+                    let g = grouped[k];
+                    let total = g.sub + g.sirio + g.alpha + g.benji + g.vavuniya + g.omega;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${g.matCode}</td>
+                            <td>${g.glAccount}</td>
+                            <td>${g.costCenter}</td>
+                            <td>${g.sub ? g.sub.toFixed(2) : '-'}</td>
+                            <td>${g.sirio ? g.sirio.toFixed(2) : '-'}</td>
+                            <td>${g.alpha ? g.alpha.toFixed(2) : '-'}</td>
+                            <td>${g.benji ? g.benji.toFixed(2) : '-'}</td>
+                            <td>${g.vavuniya ? g.vavuniya.toFixed(2) : '-'}</td>
+                            <td>${g.omega ? g.omega.toFixed(2) : '-'}</td>
+                            <td style="font-weight:bold;">${total.toFixed(2)}</td>
+                            <td><input type="text" placeholder="Remark..." style="border:none; width:100%;"></td>
+                        </tr>
+                    `;
+                });
+            }
+
+            document.getElementById("monthlyReportContainer").style.display = "block";
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        function exportToCSV() {
+            let csv = [];
+            let rows = document.querySelectorAll("#monthlyReportContainer table tr");
+            for (let i = 0; i < rows.length; i++) {
+                let row = [], cols = rows[i].querySelectorAll("td, th");
+                for (let j = 0; j < cols.length; j++) {
+                    let text = cols[j].querySelector("input") ? cols[j].querySelector("input").value : cols[j].innerText;
+                    row.push('"' + text.replace(/"/g, '""') + '"');
+                }
+                csv.push(row.join(","));
+            }
+            let csvFile = new Blob([csv.join("\n")], {type: "text/csv"});
+            let downloadLink = document.createElement("a");
+            downloadLink.download = `Monthly_Transport_Report_${selectedDriverForSummary}.csv`;
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.click();
+        }
+
+        // MASTER DATA MANAGEMENT
+        function switchMasterTab(tabId, btn) {
+            document.querySelectorAll('.master-tab-content').forEach(c => c.style.display = 'none');
+            document.querySelectorAll('#masterDataSec .tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).style.display = 'block';
+            btn.classList.add('active');
+        }
+
+        function addDriver() {
+            let v = document.getElementById("newVendorNo").value;
+            let n = document.getElementById("newDriverName").value;
+            let veh = document.getElementById("newVehicleNo").value;
+            if (v && n && veh) {
+                drivers[v] = { name: n, vehicle: veh };
+                saveAllData(); renderDrivers(); refreshDropdowns();
+                document.getElementById("newVendorNo").value = "";
+                document.getElementById("newDriverName").value = "";
+                document.getElementById("newVehicleNo").value = "";
+                showToast("New Driver Added");
+            }
+        }
+        function renderDrivers() {
+            let tbody = document.getElementById("driverTableBody");
+            tbody.innerHTML = "";
+            for (let v in drivers) {
+                tbody.innerHTML += `<tr><td>${v}</td><td>${drivers[v].name}</td><td>${drivers[v].vehicle}</td><td><button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="delete drivers['${v}']; saveAllData(); renderDrivers(); refreshDropdowns();"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            }
+        }
+
+        function addLocation() {
+            let l = document.getElementById("newLocName").value;
+            let p = parseFloat(document.getElementById("newLocPrice").value) || 0;
+            if (l && !locations.includes(l)) {
+                locations.push(l);
+                routePrices[`Omega-${l}`] = p;
+                routePrices[`${l}-Omega`] = p;
+                saveAllData(); renderLocations(); refreshDropdowns();
+                document.getElementById("newLocName").value = "";
+                document.getElementById("newLocPrice").value = "";
+                showToast("New Location Added");
+            }
+        }
+        function renderLocations() {
+            document.getElementById("locationTableBody").innerHTML = locations.map((l, i) => `
+                <tr><td>${l}</td><td>${fullDefaultPrices[l] ? 'Rs. ' + fullDefaultPrices[l] : 'Rs. Custom/Calculated'}</td><td><button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="locations.splice(${i},1); saveAllData(); renderLocations(); refreshDropdowns();"><i class="fa-solid fa-trash"></i></button></td></tr>
+            `).join('');
+        }
+
+        function addMasterItem(arrName, inputId, renderFn) {
+            let val = document.getElementById(inputId).value.trim();
+            if (val) {
+                window[arrName].push(val);
+                saveAllData(); renderFn(); refreshDropdowns();
+                document.getElementById(inputId).value = "";
+                showToast("Item Added Successfully");
+            }
+        }
+
+        function renderMaterials() { renderSimpleMasterTable("matTableBody", materialCodes, "materialCodes", renderMaterials); }
+        function renderGL() { renderSimpleMasterTable("glTableBody", glAccounts, "glAccounts", renderGL); }
+        function renderCost() { renderSimpleMasterTable("costTableBody", costCenters, "costCenters", renderCost); }
+        function renderCategory() { renderSimpleMasterTable("categoryTableBody", categories, "categories", renderCategory); }
+
+        function renderSimpleMasterTable(tbodyId, arr, globalArrName, renderFn) {
+            document.getElementById(tbodyId).innerHTML = arr.map((item, idx) => `
+                <tr><td>${item}</td><td><button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="window['${globalArrName}'].splice(${idx},1); saveAllData(); window['${renderFn.name}'](); refreshDropdowns();"><i class="fa-solid fa-trash"></i></button></td></tr>
+            `).join('');
+        }
+
+        function renderAllMasterTables() {
+            renderDrivers(); renderLocations(); renderMaterials(); renderGL(); renderCost(); renderCategory();
+        }
+    </script>
+</body>
+</html>
